@@ -12,6 +12,7 @@ Eine Datei je Weichenstellung. Im Gesamtprodukt Conocto heißen diese Entscheidu
 | 0003 | [Fugenband als Länge auf der Mittellinie der Fuge](0003-fugenband.md)         | akzeptiert | 2026-11-03 |
 | 0004 | [Mengen aus gewählten Seiten und eingezeichneten Fugen](0004-seiten-und-fugen.md) | akzeptiert | 2026-11-02 |
 | 0005 | [Nummer, Version und Changelog erst nach dem Merge](0005-nummern-beim-merge.md) | akzeptiert | 2026-11-16 |
+| 0006 | [Claude hält Sperrzeit und Bot-Regeln technisch ein](0006-claude-automatisierung.md) | akzeptiert | 2026-12-02 |
 
 ## Regeln
 

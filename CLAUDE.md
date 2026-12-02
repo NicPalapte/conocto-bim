@@ -53,7 +53,7 @@
   Version macht `.github/workflows/entscheidungen.yml` nach dem Merge. Nach außen heißen sie
   `BIM-NNNN`, Verweise in andere Repos mit Präfix (`DOC-0091`, `CORE-0005`, `DS-0001`).
   `.github/conocto/entscheidungen.py` ist in allen vier Repos gleich, nur gemeinsam ändern.
-- Hooks in `.claude/settings.json` (Entscheidung `neu-claude-automatisierung`): Git/`gh`
+- Hooks in `.claude/settings.json` (Entscheidung `0006`): Git/`gh`
   schreibend Mo–Fr 06:45–19:00 Berlin gesperrt; Bot-Dateien und `src/core/` gesperrt für
   Edit/Write. Nicht abschalten, nicht über Bash umgehen. Test: `.claude/hooks/test_hooks.sh`.
   Neue Entscheidung über Skill `entscheidung-anlegen`.

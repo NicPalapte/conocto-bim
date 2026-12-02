@@ -1,4 +1,4 @@
-# NEU – Claude hält Sperrzeit und Bot-Regeln technisch ein
+# BIM-0006 – Claude hält Sperrzeit und Bot-Regeln technisch ein
 
 - Status: akzeptiert
 - Datum: 2026-12-02
