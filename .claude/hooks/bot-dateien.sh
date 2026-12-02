@@ -31,7 +31,9 @@ try:
     wert = json.load(sys.stdin)
     for teil in sys.argv[1].split(" // ")[0].lstrip(".").split("."):
         wert = wert.get(teil) if isinstance(wert, dict) else None
-    if isinstance(wert, str):
+    if wert is True:
+        sys.stdout.write("true")
+    elif isinstance(wert, str):
         sys.stdout.write(wert)
 except Exception:
     pass
@@ -82,9 +84,20 @@ for datei in "${VERSIONSDATEIEN[@]}"; do
   neu=$(feld '.tool_input.new_string')
   inhalt=$(feld '.tool_input.content')
   if [[ -n "$alt$neu" ]]; then
-    v_alt=$(versionszeile "$alt")
-    v_neu=$(versionszeile "$neu")
-    [[ -n "$v_alt$v_neu" && "$v_alt" != "$v_neu" ]] && blocken "$VERSION_HINWEIS"
+    # Ersetzung auf den Text der Platte anwenden: fängt auch "0.1.0" → "0.2.0" ohne Schlüssel.
+    if [[ -f "$pfad" ]] && platte=$(cat "$pfad") && [[ -n "$alt" && "$platte" == *"$alt"* ]]; then
+      if [[ "$(feld '.tool_input.replace_all')" == "true" ]]; then
+        danach=${platte//"$alt"/"$neu"}
+      else
+        danach=${platte/"$alt"/"$neu"}
+      fi
+      v_alt=$(versionszeile "$platte")
+      v_neu=$(versionszeile "$danach")
+    else
+      v_alt=$(versionszeile "$alt")
+      v_neu=$(versionszeile "$neu")
+    fi
+    [[ "$v_alt" != "$v_neu" ]] && blocken "$VERSION_HINWEIS"
   elif [[ -n "$inhalt" && -f "$pfad" ]]; then
     v_platte=$(versionszeile "$(cat "$pfad")")
     v_neu=$(versionszeile "$inhalt")

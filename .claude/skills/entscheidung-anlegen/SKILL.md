@@ -1,8 +1,8 @@
 ---
 name: entscheidung-anlegen
-description: Neue Entscheidung (Weichenstellung) im Conocto-Repo anlegen, ohne Nummer, Tabellenzeile,
-  Version oder Changelog. Nutzen bei neuer Abhängigkeit, neuem Workflow, geänderter Architekturregel
-  oder verworfener Alternative.
+description: Neue Entscheidung (Weichenstellung) im Conocto-Repo anlegen, ohne Nummer,
+  Tabellenzeile, Version oder Changelog. Nutzen bei neuer Abhängigkeit, neuem Workflow,
+  geänderter Architekturregel oder verworfener Alternative.
 ---
 
 # Entscheidung anlegen

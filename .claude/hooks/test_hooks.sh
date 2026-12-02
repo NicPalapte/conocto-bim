@@ -32,7 +32,7 @@ erwarte() {
 
 sperr() {
   local jetzt=$1 befehl=$2
-  json_bash "$befehl" | CONOCTO_JETZT="$jetzt" "$HOOKS/sperrzeit.sh"
+  json_bash "$befehl" | CONOCTO_JETZT="$jetzt" "$HOOKS/sperrzeit.sh" --testuhr
 }
 
 pruefe_sperr() {
@@ -50,6 +50,13 @@ pruefe_sperr 2 "Fr 12:00" "git push"
 pruefe_sperr 0 "Sa 10:00" "git push"
 pruefe_sperr 0 "So 10:00" "git push"
 pruefe_sperr 0 "Do 23:30" "git push -u origin main"
+pruefe_sperr 2 "Mi 8:5x" "git status"
+pruefe_sperr 2 "Xy 10:00" "git status"
+erwarte 2 "[Mi 10:00 ohne --testuhr] Testuhr wirkt nicht: echte Uhr zählt" \
+  bash -c "[[ \$(TZ=Europe/Berlin date +%u) -le 5 && 10#\$(TZ=Europe/Berlin date +%H%M) -ge 645 \
+    && 10#\$(TZ=Europe/Berlin date +%H%M) -lt 1900 ]] && exit 2
+    printf '%s' '{\"tool_input\":{\"command\":\"git push\"}}' |
+    CONOCTO_JETZT='Mi 10:00' '$HOOKS/sperrzeit.sh' || exit 9; exit 2"
 
 echo "== sperrzeit.sh: gesperrte Befehle (Mi 10:00) =="
 for b in "git commit -am x" "git push -u origin feat" "git pull" "git merge main" \
@@ -59,13 +66,29 @@ for b in "git commit -am x" "git push -u origin feat" "git pull" "git merge main
   "gh pr create --title x" "gh pr comment 5 --body /preview" "gh issue list" \
   "gh release create v1" "gh api -X POST repos/o/r/issues" "gh api --method PATCH x" \
   "gh api -XDELETE x" "gh api --method=PUT x" "gh api repos/o/r/issues -f title=x" \
-  "gh api repos/o/r/issues -F n=1" "gh api x --input body.json" "gh api x --raw-field a=b"; do
+  "gh api repos/o/r/issues -F n=1" "gh api x --input body.json" "gh api x --raw-field a=b" \
+  "gh api -X=POST x" "gh -R o/r pr create" "gh workflow run x.yml" "gh run rerun 1" \
+  "gh repo edit --visibility public" "gh secret set X" "gh label create x" \
+  "git checkout -bneu" "git switch --create=neu" "git tag -a v1 -m x" "git tag -d v1" \
+  "git branch -m alt neu" "git branch --set-upstream-to=origin/x" "\\git push" \
+  "git push>/dev/null" "git push 2>&1" 'git -C "/tmp/my repo" push' \
+  'git -c user.name="A B" commit -m x' "sudo git push" "GIT_DIR=x git push" \
+  "xargs git push"; do
   pruefe_sperr 2 "Mi 10:00" "$b"
 done
 
 echo "== sperrzeit.sh: zusammengesetzte Befehle (Mi 10:00) =="
 for b in "cd repo && git push" "ls; git commit -m x" "echo a | git am" "(cd repo; git push)" \
   'bash -c "git push"' 'x=$(git commit -m y)' "true || git push" "git status
+git push" 'x="$(git push)"' 'echo "`git push`"' 'bash -c "cd x && git push"' \
+  "gh api repos/o/r/issues \\
+  -X POST \\
+  -f title=x" "git -C /tmp \\
+  push" "cat <<EOF >x
+\$(git push)
+EOF" "cat <<'EOF' >x
+Text
+EOF
 git push"; do
   pruefe_sperr 2 "Mi 10:00" "$b"
 done
@@ -76,7 +99,16 @@ for b in "git status" "git diff main" "git log --oneline" "git show HEAD" "git f
   "git branch --list 'claude/*'" "git branch --show-current" "git checkout main" \
   "git switch main" "gh api repos/o/r/pulls" "gh api -X GET search/code -f q=x" \
   "gh api --method GET search/issues -f q=y" "cd repo && git status" "uv run pytest" \
-  "ls -la"; do
+  "ls -la" 'grep -rn "git push" docs/' 'echo "gh pr create"' "git tag" "git tag -l" \
+  "git tag --list 'v*'" "git tag --contains abc" "git branch --contains abc" \
+  "git branch --merged main" "git branch --no-merged" "git branch --sort=-committerdate" \
+  "git branch --format='%(refname)'" "git branch -vv" "gh auth status" "gh run view 1" \
+  "gh run list" "gh repo view o/r" "gh search prs x" "gh -R o/r run list" \
+  "cat <<'EOF'
+Text über git push
+EOF" "cat > pr.md <<'EOF'
+Mit \`gh pr create\` und \$(git push) als Text
+EOF"; do
   pruefe_sperr 0 "Mi 10:00" "$b"
 done
 
@@ -87,7 +119,7 @@ for werkzeug in bash cat date tr python3 grep sed mktemp; do
 done
 erwarte 2 "[Mi 10:00] git push, ohne jq" \
   env PATH="$ohne_jq" CONOCTO_JETZT="Mi 10:00" bash -c \
-  "printf '%s' '{\"tool_input\":{\"command\":\"git push\"}}' | '$HOOKS/sperrzeit.sh'"
+  "printf '%s' '{\"tool_input\":{\"command\":\"git push\"}}' | '$HOOKS/sperrzeit.sh' --testuhr"
 erwarte 2 "Write CHANGELOG.md, ohne jq" \
   env PATH="$ohne_jq" bash -c \
   "printf '%s' '{\"tool_input\":{\"file_path\":\"CHANGELOG.md\"}}' | '$HOOKS/bot-dateien.sh'"
@@ -129,6 +161,11 @@ pruefe_bot 0 "Edit package.json: Version nur als Kontext" Edit \
   "{\"file_path\":\"$w/package.json\",
   \"old_string\":\"\\\"version\\\": \\\"1.2.3\\\",\\n  \\\"private\\\": true\",
   \"new_string\":\"\\\"version\\\": \\\"1.2.3\\\",\\n  \\\"private\\\": false\"}"
+pruefe_bot 2 "Edit package.json: nur Versionswert ohne Schlüssel" Edit \
+  "{\"file_path\":\"$w/package.json\",\"old_string\":\"\\\"1.2.3\\\"\",
+  \"new_string\":\"\\\"1.3.0\\\"\"}"
+pruefe_bot 2 "Edit pyproject.toml: nur Versionswert ohne Schlüssel" Edit \
+  "{\"file_path\":\"$w/pyproject.toml\",\"old_string\":\"0.2.0\",\"new_string\":\"0.3.0\"}"
 pruefe_bot 0 "Edit package.json: andere Zeile" Edit \
   "{\"file_path\":\"$w/package.json\",\"old_string\":\"\\\"name\\\": \\\"x\\\"\",
   \"new_string\":\"\\\"name\\\": \\\"y\\\"\"}"
