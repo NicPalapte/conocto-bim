@@ -56,7 +56,8 @@ blocken() {
   exit 2
 }
 
-trifft() { [[ "$relativ" == "$1" || "$relativ" == */"$1" ]]; }
+# Im Repo nur ab der Wurzel; ein Pfad außerhalb (absolut geblieben) über das Ende.
+trifft() { [[ "$relativ" == "$1" || ("$relativ" == /* && "$relativ" == */"$1") ]]; }
 
 for eintrag in "${GESCHUETZT[@]}"; do
   trifft "${eintrag%%|*}" && blocken "${eintrag#*|}"

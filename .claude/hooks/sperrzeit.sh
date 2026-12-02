@@ -8,7 +8,7 @@
 set -uo pipefail
 
 GRUND="Git-Sperrzeit Mo–Fr 06:45–19:00 (Europe/Berlin). Schritt notieren und ab 19:00 \
-ausführen, siehe nachtschicht/nacht-regeln.md."
+ausführen (Regel in CLAUDE.md, Nachtschicht im Projektordner)."
 
 blocken() {
   echo "$GRUND ($1)" >&2
@@ -68,19 +68,41 @@ pruefe_git() {
   local unter=${t[i]} a j
   local -a rest=()
   ((i + 1 < n)) && rest=("${t[@]:i+1}")
+  # Erlaubtliste: Befehle, die keine Commits, Branches oder Tags erzeugen. Alles andere
+  # (commit, push, pull, merge, rebase, notes, update-ref, Aliasse …) ist gesperrt.
   case "$unter" in
-    commit | push | pull | merge | rebase | cherry-pick | revert | am)
-      blocken "git $unter"
+    status | diff | log | show | fetch | ls-files | ls-remote | ls-tree | blame | grep | \
+      rev-parse | rev-list | cat-file | describe | shortlog | merge-base | name-rev | \
+      for-each-ref | show-ref | diff-tree | diff-files | diff-index | check-ignore | \
+      count-objects | reflog | remote | config | help | version | --version | init | clone | \
+      add | rm | mv | restore | reset | clean | apply | gc | prune | fsck | archive | \
+      check-attr | var | whatchanged | range-diff | format-patch | submodule)
+      return 0
+      ;;
+    stash)
+      case "${rest[0]:-}" in list | show) return 0 ;; *) blocken "git stash ${rest[0]:-}" ;; esac
+      ;;
+    worktree)
+      case "${rest[0]:-}" in
+        list | prune) return 0 ;;
+        *) blocken "git worktree ${rest[0]:-}" ;;
+      esac
       ;;
     checkout)
       for a in ${rest[@]+"${rest[@]}"}; do
-        case "$a" in -b* | -B* | --orphan*) blocken "git checkout $a" ;; esac
+        case "$a" in
+          --orphan*) blocken "git checkout $a" ;;
+          --*) ;;
+          -*[bB]*) blocken "git checkout $a" ;;
+        esac
       done
       ;;
     switch)
       for a in ${rest[@]+"${rest[@]}"}; do
         case "$a" in
-          -c* | -C* | --create* | --force-create* | --orphan*) blocken "git switch $a" ;;
+          --create* | --force-create* | --orphan*) blocken "git switch $a" ;;
+          --*) ;;
+          -*[cC]*) blocken "git switch $a" ;;
         esac
       done
       ;;
@@ -116,6 +138,7 @@ pruefe_git() {
         fi
       done
       ;;
+    *) blocken "git $unter" ;;
   esac
   return 0
 }
@@ -168,18 +191,34 @@ pruefe_gh() {
 # Nur der Befehlsanfang zählt, damit `grep "git push" docs/` nicht blockt.
 pruefe_worte() {
   local -a w=("$@")
-  local n=${#w[@]} k=0
+  local n=${#w[@]} k=0 m huelle=0
   while ((k < n)); do
     case "${w[k]}" in
-      bash | sh | zsh | */bash | */sh | */zsh)
-        if [[ "${w[k + 1]:-}" == -*c* && $((k + 2)) -lt $n ]]; then
-          pruefe_befehl "${w[k + 2]}"
-          return 0
-        fi
+      bash | sh | zsh | dash | */bash | */sh | */zsh | */dash)
+        # bash -e -c "<befehl>" bzw. bash -ec "<befehl>": den Befehl selbst prüfen.
+        m=$((k + 1))
+        while ((m < n)) && [[ "${w[m]}" == -* ]]; do
+          if [[ "${w[m]}" != --* && "${w[m]}" == -*c* ]] && ((m + 1 < n)); then
+            pruefe_befehl "${w[m + 1]}"
+            return 0
+          fi
+          m=$((m + 1))
+        done
         k=$((k + 1))
         ;;
-      [A-Za-z_]*=* | sudo | env | command | exec | time | nohup | xargs | nice | timeout | \
-        -* | [0-9] | [0-9][0-9] | [0-9][0-9][0-9])
+      eval)
+        if ((k + 1 < n)); then pruefe_befehl "${w[*]:k+1}"; fi
+        return 0
+        ;;
+      if | then | else | elif | do | while | until | "{" | "}" | "!" | "[[" | "[" | \
+        [A-Za-z_]*=* | -*)
+        k=$((k + 1))
+        ;;
+      sudo | env | command | exec | time | nohup | xargs | nice | timeout | doas | stdbuf | \
+        */sudo | */env | */xargs | */timeout | */nice)
+        # Hüllen haben eigene Optionen mit Werten (sudo -u x, timeout 30s): ab hier das erste
+        # git/gh-Wort suchen.
+        huelle=1
         k=$((k + 1))
         ;;
       git | */git)
@@ -190,7 +229,10 @@ pruefe_worte() {
         if ((k + 1 < n)); then pruefe_gh "${w[@]:k+1}"; else pruefe_gh; fi
         return 0
         ;;
-      *) return 0 ;;
+      *)
+        ((huelle)) || return 0
+        k=$((k + 1))
+        ;;
     esac
   done
 }
@@ -274,22 +316,33 @@ HEREDOC='(^|[^<])<<-?[[:space:]]*(["'"'"']?)([A-Za-z_][A-Za-z0-9_]*)'
 haupt=""
 ende=""
 roh=0
+geschluckt=""
 while IFS= read -r zeile || [[ -n "$zeile" ]]; do
   if [[ -n "$ende" ]]; then
     if [[ "${zeile#"${zeile%%[!$'\t']*}"}" == "$ende" ]]; then
       ende=""
-    elif ((!roh)); then
-      pruefe_ersetzungen "$zeile"
+      geschluckt=""
+    else
+      geschluckt+=$zeile$'\n'
+      ((roh)) || pruefe_ersetzungen "$zeile"
     fi
     continue
   fi
   haupt+=$zeile$'\n'
   if [[ "$zeile" =~ $HEREDOC ]]; then
-    ende=${BASH_REMATCH[3]}
-    roh=0
-    [[ -n "${BASH_REMATCH[2]}" ]] && roh=1
+    # Nur außerhalb von Anführungszeichen ist << ein Heredoc (nicht in grep "<<EOF").
+    vorher=${zeile%%"${BASH_REMATCH[0]}"*}${BASH_REMATCH[1]}
+    einfach=${vorher//[!\']/}
+    doppelt=${vorher//[!\"]/}
+    if ((${#einfach} % 2 == 0 && ${#doppelt} % 2 == 0)); then
+      ende=${BASH_REMATCH[3]}
+      roh=0
+      [[ -n "${BASH_REMATCH[2]}" ]] && roh=1
+    fi
   fi
 done <<<"$befehl"
+# Kein Ende-Wort gefunden: kein echter Heredoc, die Zeilen sind Befehle.
+haupt+=$geschluckt
 
 pruefe_befehl "$haupt"
 exit 0
