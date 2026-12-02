@@ -134,6 +134,16 @@ EOF"; do
   pruefe_sperr 0 "Mi 10:00" "$b"
 done
 
+echo "== sperrzeit.sh: GitHub Actions (CI-Bots ausgenommen) =="
+runner=$(mktemp -d)
+erwarte 0 "[Mi 10:00] gh pr comment im Actions-Runner" env GITHUB_ACTIONS=true GITHUB_RUN_ID=42 \
+  GITHUB_WORKSPACE=/w RUNNER_TEMP="$runner" bash -c "$(declare -f json_bash); json_bash \
+  'gh pr comment 1 --body x' | CONOCTO_JETZT='Mi 10:00' '$HOOKS/sperrzeit.sh' --testuhr"
+erwarte 2 "[Mi 10:00] nur GITHUB_ACTIONS=true reicht nicht" env GITHUB_ACTIONS=true \
+  bash -c "$(declare -f json_bash); json_bash 'git push' |
+  CONOCTO_JETZT='Mi 10:00' '$HOOKS/sperrzeit.sh' --testuhr"
+rm -rf "$runner"
+
 echo "== ohne jq (Python-Ersatz) =="
 ohne_jq=$(mktemp -d)
 for werkzeug in bash cat date tr python3 grep sed mktemp; do
@@ -218,6 +228,9 @@ pruefe_bot 2 "Repo-Zusatz: src/core/ (bot-dateien.repo)" Write \
   "{\"file_path\":\"$w/src/core/parser.ts\",\"content\":\"x\"}"
 pruefe_bot 0 "Repo-Zusatz: src/model/ frei" Write \
   "{\"file_path\":\"$w/src/model/x.ts\",\"content\":\"x\"}"
+printf '|leeres Präfix sperrt nichts\n' >>"$wurzel/.claude/hooks/bot-dateien.repo"
+pruefe_bot 0 "Repo-Zusatz: leeres Präfix wird übersprungen" Write \
+  "{\"file_path\":\"$w/src/model/y.ts\",\"content\":\"x\"}"
 rm -rf "$wurzel"
 
 echo

@@ -38,5 +38,7 @@
   aber nicht, was in einem aufgerufenen Skript steht. Bash-Befehle, die Bot-Dateien ändern,
   fängt der Hook nicht ab. Dafür gilt weiter die Regel in `CLAUDE.md`. Sehr lange Befehle
   (über 20 000 Zeichen) sperrt der Hook in der Sperrzeit vorsichtshalber ganz.
+- Ausnahme: In GitHub Actions gilt die Sperrzeit nicht. Dort laufen Bots auf Ereignisse
+  (z. B. ein Review-Agent), nicht Claude im Auftrag. Sonst scheitern sie tagsüber.
 - Ändert sich ein gemeinsames Skript, dann in allen vier Repos gleich (wie
   `.github/conocto/entscheidungen.py`).

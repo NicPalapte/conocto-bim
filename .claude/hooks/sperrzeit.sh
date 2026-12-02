@@ -33,6 +33,13 @@ else
 fi
 [[ -z "$befehl" ]] && exit 0
 
+# CI-Bots (Review-Agent in GitHub Actions) sind nicht Teil der Sperre: sie laufen auf Ereignisse
+# im Repo, nicht als Arbeit des Owners. Erkannt nur am vollständigen Runner-Umfeld.
+if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && \
+  -n "${GITHUB_WORKSPACE:-}" && -n "${RUNNER_TEMP:-}" && -d "${RUNNER_TEMP:-/nicht}" ]]; then
+  exit 0
+fi
+
 if [[ "${1:-}" == "--testuhr" && -n "${CONOCTO_JETZT:-}" ]]; then
   tag=${CONOCTO_JETZT%% *}
   uhr=${CONOCTO_JETZT##* }

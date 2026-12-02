@@ -75,6 +75,7 @@ if [[ -f "$repodatei" ]]; then
   while IFS= read -r zeile || [[ -n "$zeile" ]]; do
     [[ -z "${zeile// /}" || "$zeile" == \#* ]] && continue
     praefix=${zeile%%|*}
+    [[ -z "$praefix" ]] && continue
     [[ "$relativ" == "$praefix"* ]] && blocken "${zeile#*|}"
   done <"$repodatei"
 fi
