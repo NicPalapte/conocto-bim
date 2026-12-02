@@ -33,6 +33,9 @@
 - Texte für den Owner (README, PR, Commits): Deutsch, einfache Sprache, Ergebnis zuerst.
 - Commits: Conventional Commits, `feat|fix|refactor|test|chore|docs(<scope>): …`,
   Scopes `viewer · tree · props · ui · lv · ci`.
+- Technisches Produkthandbuch (https://claude.ai/artifact/Ub54cG5X78j6rabBzSGnv8) ist führend:
+  neue Entscheidung vorab dagegen prüfen; ändert sie etwas, Handbuch im selben Zug anpassen und
+  Owner informieren.
 - Entscheidungen nur als `docs/decisions/neu-<titel>.md` mit `# NEU – Titel`. Verboten: Nummer
   selbst vergeben, Zeile in `docs/decisions/README.md` ergänzen, Version in `package.json` oder
   `CHANGELOG.md` von Hand ändern. Stattdessen Baustein `changes/<titel>.md`; Nummer, Zeile,
