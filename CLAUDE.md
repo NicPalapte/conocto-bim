@@ -33,9 +33,13 @@
 - Texte für den Owner (README, PR, Commits): Deutsch, einfache Sprache, Ergebnis zuerst.
 - Commits: Conventional Commits, `feat|fix|refactor|test|chore|docs(<scope>): …`,
   Scopes `viewer · tree · props · ui · lv · ci`.
-- Technisches Produkthandbuch (https://claude.ai/artifact/Ub54cG5X78j6rabBzSGnv8) ist führend:
-  neue Entscheidung vorab dagegen prüfen; ändert sie etwas, Handbuch im selben Zug anpassen und
-  Owner informieren.
+- Technisches Produkthandbuch ist führend (Owner-Entscheidung 2026-12-02):
+  - Quelle: https://claude.ai/artifact/Ub54cG5X78j6rabBzSGnv8; lesbare Kopie im Repo
+    `NicPalapte/conocto-core`, Datei `docs/handbuch/README.md`.
+  - Vor neuer Entscheidung: mit dem Handbuch abgleichen, Ergebnis im PR-Text unter „Handbuch“.
+  - Widerspricht eine Entscheidung dem Handbuch: nicht still übernehmen. Im PR-Text unter
+    „Handbuch“ benennen, Owner entscheidet; danach Handbuch anpassen oder neue Entscheidung.
+  - Handbuch nicht erreichbar: Kopie in conocto-core lesen und das im PR-Text vermerken.
 - Entscheidungen nur als `docs/decisions/neu-<titel>.md` mit `# NEU – Titel`. Verboten: Nummer
   selbst vergeben, Zeile in `docs/decisions/README.md` ergänzen, Version in `package.json` oder
   `CHANGELOG.md` von Hand ändern. Stattdessen Baustein `changes/<titel>.md`; Nummer, Zeile,
