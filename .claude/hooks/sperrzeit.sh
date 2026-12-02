@@ -51,10 +51,11 @@ minuten=$((10#${uhr%%:*} * 60 + 10#${uhr##*:}))
 if ((minuten < 6 * 60 + 45 || minuten >= 19 * 60)); then
   exit 0
 fi
+# Sehr lange Befehle würden die Zeitgrenze des Hooks reißen (dann liefe alles durch).
+((${#befehl} <= 20000)) || blocken "Befehl über 20000 Zeichen: Text in eine Datei schreiben"
 
 # Optionen von git branch/tag, deren Wert als eigenes Wort folgt.
-WERT_OPTIONEN=" --contains --no-contains --merged --no-merged --points-at --sort --format \
---column --abbrev "
+WERT_OPTIONEN=" --contains --no-contains --merged --no-merged --points-at --sort --format "
 
 pruefe_git() {
   local -a t=("$@")
@@ -71,13 +72,25 @@ pruefe_git() {
   # Erlaubtliste: Befehle, die keine Commits, Branches oder Tags erzeugen. Alles andere
   # (commit, push, pull, merge, rebase, notes, update-ref, Aliasse …) ist gesperrt.
   case "$unter" in
-    status | diff | log | show | fetch | ls-files | ls-remote | ls-tree | blame | grep | \
+    status | diff | log | show | ls-files | ls-remote | ls-tree | blame | grep | \
       rev-parse | rev-list | cat-file | describe | shortlog | merge-base | name-rev | \
       for-each-ref | show-ref | diff-tree | diff-files | diff-index | check-ignore | \
       count-objects | reflog | remote | config | help | version | --version | init | clone | \
       add | rm | mv | restore | reset | clean | apply | gc | prune | fsck | archive | \
-      check-attr | var | whatchanged | range-diff | format-patch | submodule)
+      check-attr | var | whatchanged | range-diff | format-patch)
       return 0
+      ;;
+    fetch)
+      # fetch origin main:main verschiebt einen lokalen Branch.
+      for a in ${rest[@]+"${rest[@]}"}; do
+        [[ "$a" == *:* && "$a" != -* ]] && blocken "git fetch $a"
+      done
+      ;;
+    submodule)
+      case "${rest[0]:-}" in
+        status | summary) return 0 ;;
+        *) blocken "git submodule ${rest[0]:-}" ;;
+      esac
       ;;
     stash)
       case "${rest[0]:-}" in list | show) return 0 ;; *) blocken "git stash ${rest[0]:-}" ;; esac
@@ -197,11 +210,15 @@ pruefe_worte() {
       bash | sh | zsh | dash | */bash | */sh | */zsh | */dash)
         # bash -e -c "<befehl>" bzw. bash -ec "<befehl>": den Befehl selbst prüfen.
         m=$((k + 1))
-        while ((m < n)) && [[ "${w[m]}" == -* ]]; do
-          if [[ "${w[m]}" != --* && "${w[m]}" == -*c* ]] && ((m + 1 < n)); then
-            pruefe_befehl "${w[m + 1]}"
-            return 0
-          fi
+        while ((m < n)) && [[ "${w[m]}" == [-+]* ]]; do
+          case "${w[m]}" in
+            -o | +o | -O | +O | --rcfile | --init-file) m=$((m + 1)) ;;
+            --*) ;;
+            -*c*)
+              if ((m + 1 < n)); then pruefe_befehl "${w[m + 1]}"; fi
+              return 0
+              ;;
+          esac
           m=$((m + 1))
         done
         k=$((k + 1))
@@ -215,7 +232,7 @@ pruefe_worte() {
         k=$((k + 1))
         ;;
       sudo | env | command | exec | time | nohup | xargs | nice | timeout | doas | stdbuf | \
-        */sudo | */env | */xargs | */timeout | */nice)
+        find | parallel | watch | */sudo | */env | */xargs | */timeout | */nice | */find)
         # Hüllen haben eigene Optionen mit Werten (sudo -u x, timeout 30s): ab hier das erste
         # git/gh-Wort suchen.
         huelle=1
@@ -240,12 +257,13 @@ pruefe_worte() {
 # Zerlegt einen Befehl wie die Shell: Wörter mit Anführungszeichen und Backslash; Teile an
 # ; & | ( ) < > ` und Zeilenumbruch. Ein $(…) oder `…` in einem Wort wird zusätzlich geprüft.
 pruefe_befehl() {
-  local s=$1 len=${#1} p=0 c wort="" hat_wort=0 quote=""
+  local s=$1 len=${#1} p=0 c wort="" hat_wort=0 quote="" aussen=""
   local -a worte=()
   s=${s//$'\\\n'/}
   len=${#s}
   while ((p < len)); do
     c=${s:p:1}
+    [[ "$quote" == "'" ]] || aussen+=$c
     if [[ -n "$quote" ]]; then
       if [[ "$c" == "$quote" ]]; then
         quote=""
@@ -264,7 +282,16 @@ pruefe_befehl() {
         "\\")
           p=$((p + 1))
           wort+=${s:p:1}
+          aussen+=${s:p:1}
           hat_wort=1
+          ;;
+        "#")
+          if ((hat_wort)); then
+            wort+=$c
+          else
+            # Kommentar bis Zeilenende: kein Befehl, Apostrophe darin öffnen nichts.
+            while ((p + 1 < len)) && [[ "${s:p+1:1}" != $'\n' ]]; do p=$((p + 1)); done
+          fi
           ;;
         " " | $'\t')
           if ((hat_wort)); then worte+=("$wort"); fi
@@ -288,7 +315,8 @@ pruefe_befehl() {
   done
   if ((hat_wort)); then worte+=("$wort"); fi
   if ((${#worte[@]})); then pruefe_worte "${worte[@]}"; fi
-  pruefe_ersetzungen "$s"
+  # In '…' ersetzt die Shell nichts: nur Text außerhalb davon auf $(…) und `…` prüfen.
+  pruefe_ersetzungen "$aussen"
   return 0
 }
 
@@ -312,6 +340,7 @@ pruefe_ersetzungen() {
 
 # Heredoc-Inhalte sind Text, keine Befehle: herausnehmen. Ist das Ende-Wort nicht in
 # Anführungszeichen, führt die Shell darin $(…) und `…` aus; die werden weiter geprüft.
+SHELL_LIEST='[[:space:];|&(](bash|sh|zsh|dash|eval|source|\.)[[:space:]]'
 HEREDOC='(^|[^<])<<-?[[:space:]]*(["'"'"']?)([A-Za-z_][A-Za-z0-9_]*)'
 haupt=""
 ende=""
@@ -331,13 +360,20 @@ while IFS= read -r zeile || [[ -n "$zeile" ]]; do
   haupt+=$zeile$'\n'
   if [[ "$zeile" =~ $HEREDOC ]]; then
     # Nur außerhalb von Anführungszeichen ist << ein Heredoc (nicht in grep "<<EOF").
+    wort_ende=${BASH_REMATCH[3]}
+    in_quote=${BASH_REMATCH[2]}
     vorher=${zeile%%"${BASH_REMATCH[0]}"*}${BASH_REMATCH[1]}
     einfach=${vorher//[!\']/}
     doppelt=${vorher//[!\"]/}
-    if ((${#einfach} % 2 == 0 && ${#doppelt} % 2 == 0)); then
-      ende=${BASH_REMATCH[3]}
+    # Liest eine Shell den Heredoc (bash <<EOF), ist sein Inhalt Befehl, kein Text.
+    if [[ " $vorher " =~ $SHELL_LIEST ]]; then
+      :
+    elif [[ "$vorher" == \#* || "$vorher" == *[[:space:]]\#* ]]; then
+      :
+    elif ((${#einfach} % 2 == 0 && ${#doppelt} % 2 == 0)); then
+      ende=$wort_ende
       roh=0
-      [[ -n "${BASH_REMATCH[2]}" ]] && roh=1
+      [[ -n "$in_quote" ]] && roh=1
     fi
   fi
 done <<<"$befehl"

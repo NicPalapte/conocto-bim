@@ -13,6 +13,8 @@ GESCHUETZT=(
   "docs/decisions/README.md|neue Datei docs/decisions/neu-<titel>.md anlegen; Nummer und \
 Tabellenzeile vergibt der Bot nach dem Merge."
   "tokens/tokens.css|tokens/tokens.json ändern, dann npm run tokens."
+  "uv.lock|nur über uv lock oder uv add erzeugen; die Version setzt der Bot nach dem Merge."
+  "package-lock.json|nur über npm install erzeugen; die Version setzt der Bot nach dem Merge."
 )
 # Nur die Versionszeile geschützt.
 VERSIONSDATEIEN=(package.json pyproject.toml)
@@ -49,6 +51,11 @@ pfad=$(feld '.tool_input.file_path')
 [[ -z "$pfad" ]] && exit 0
 
 wurzel=${CLAUDE_PROJECT_DIR:-$PWD}
+# docs/../CHANGELOG.md und ./CHANGELOG.md auf den echten Pfad bringen.
+if command -v python3 >/dev/null 2>&1; then
+  [[ "$pfad" == /* ]] || pfad="$wurzel/$pfad"
+  pfad=$(python3 -c 'import os, sys; print(os.path.normpath(sys.argv[1]))' "$pfad")
+fi
 relativ=${pfad#"$wurzel"/}
 
 blocken() {

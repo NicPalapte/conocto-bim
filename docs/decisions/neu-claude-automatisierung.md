@@ -9,7 +9,8 @@
 - Claude kann in der Arbeitszeit (Mo–Fr 06:45–19:00 Berlin) nichts mehr auf GitHub schreiben:
   kein Commit, Push, Branch, PR. Lesen geht weiter. Am Wochenende ist alles frei.
 - Claude kann Dateien nicht mehr von Hand ändern, die der Bot nach dem Merge pflegt
-  (`CHANGELOG.md`, Tabelle in `docs/decisions/README.md`, Version in `package.json`).
+  (`CHANGELOG.md`, Tabelle in `docs/decisions/README.md`, Version in `package.json`,
+  `package-lock.json`).
 - Nur in BIM: Claude kann `src/core/` nicht direkt ändern. Das ist eine Kopie aus Conocto Doc.
   Änderung dort in `packages/core`, dann `node scripts/sync-core.mjs <Pfad>`.
 - Neue Entscheidungen legt Claude über den Skill `entscheidung-anlegen` an, immer gleich.
@@ -33,7 +34,9 @@
 
 ## Folgen
 - Wer in der Arbeitszeit einen Git-Schritt braucht, notiert ihn; ausgeführt wird ab 19:00.
-- Bash-Befehle, die Bot-Dateien ändern, fängt der Hook nicht ab. Dafür gilt weiter die Regel
-  in `CLAUDE.md`.
+- Die Hooks sind eine Leitplanke, kein Schloss. Sie prüfen den Befehl, den Claude abschickt,
+  aber nicht, was in einem aufgerufenen Skript steht. Bash-Befehle, die Bot-Dateien ändern,
+  fängt der Hook nicht ab. Dafür gilt weiter die Regel in `CLAUDE.md`. Sehr lange Befehle
+  (über 20 000 Zeichen) sperrt der Hook in der Sperrzeit vorsichtshalber ganz.
 - Ändert sich ein gemeinsames Skript, dann in allen vier Repos gleich (wie
   `.github/conocto/entscheidungen.py`).

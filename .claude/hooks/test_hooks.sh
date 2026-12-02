@@ -78,7 +78,12 @@ for b in "git commit -am x" "git push -u origin feat" "git pull" "git merge main
   "timeout 30s git push" "sudo -u nico git push" "env -u X git push" 'sh -e -c "git push"' \
   'bash -ec "git push"' "git -c alias.ci=commit ci -m x" "git worktree add -b neu ../x" \
   "git worktree add ../x" "git commit-tree abc" "git update-ref refs/heads/x abc" \
-  "git notes add -m x" "git stash" "git checkout -fb neu" "git filter-branch x"; do
+  "git notes add -m x" "git stash" "git checkout -fb neu" "git filter-branch x" \
+  "bash -o pipefail -c 'git push'" "git submodule foreach 'git push'" "git branch --abbrev neu" \
+  "git branch --column neu" "git fetch origin main:main" "find . -exec git push \\;" \
+  "git status  # user's view
+git push" "# geht's los
+git push"; do
   pruefe_sperr 2 "Mi 10:00" "$b"
 done
 
@@ -89,7 +94,11 @@ git push" 'x="$(git push)"' 'echo "`git push`"' 'bash -c "cd x && git push"' \
   "gh api repos/o/r/issues \\
   -X POST \\
   -f title=x" "git -C /tmp \\
-  push" 'echo "a <<EOF"
+  push" "bash <<EOF
+git push
+EOF" "sh <<'EOF'
+git push
+EOF" 'echo "a <<EOF"
 git push' 'grep -n "<<EOF" x
 git push' "cat <<EOF
 git push" "cat <<EOF >x
@@ -114,7 +123,9 @@ for b in "git status" "git diff main" "git log --oneline" "git show HEAD" "git f
   "gh run list" "gh repo view o/r" "gh search prs x" "gh -R o/r run list" \
   "git stash list" "git worktree list" "git add -A" "git restore x.py" "git checkout -- x.py" \
   "git checkout -p" "git rev-parse HEAD" "git remote -v" \
-  "if git diff --quiet; then echo ok; fi" "timeout 30 uv run pytest" \
+  "if git diff --quiet; then echo ok; fi" "timeout 30 uv run pytest" "git fetch origin main" \
+  "git submodule status" "grep '\$(git push)' docs/x.md" "echo 'Run \`git push\` later'" \
+  "# git push erst heute Abend" \
   "cat <<'EOF'
 Text über git push
 EOF" "cat > pr.md <<'EOF'
@@ -163,6 +174,10 @@ pruefe_bot 2 "Edit CHANGELOG.md, relativer Pfad" Edit \
 pruefe_bot 0 "Write docs/decisions/neu-x.md" Write \
   "{\"file_path\":\"$w/docs/decisions/neu-x.md\",\"content\":\"# NEU – x\"}"
 pruefe_bot 0 "Write changes/x.md" Write "{\"file_path\":\"$w/changes/x.md\",\"content\":\"x\"}"
+pruefe_bot 2 "Write docs/../CHANGELOG.md" Write \
+  "{\"file_path\":\"$w/docs/../CHANGELOG.md\",\"content\":\"x\"}"
+pruefe_bot 2 "Edit uv.lock" Edit \
+  "{\"file_path\":\"$w/uv.lock\",\"old_string\":\"a\",\"new_string\":\"b\"}"
 pruefe_bot 0 "Write CHANGELOG.md in Unterordner (nicht vom Bot)" Write \
   "{\"file_path\":\"$w/tests/fixtures/CHANGELOG.md\",\"content\":\"x\"}"
 pruefe_bot 0 "Write tokens/tokens.json" Write \
