@@ -1,0 +1,2 @@
+# Repo-eigene Sperrpfade für bot-dateien.sh (Zeilen „pfad-präfix|hinweis“).
+src/core/|Kopie aus Doc: in conocto-doc packages/core ändern, dann scripts/sync-core.mjs.
