@@ -10,11 +10,14 @@ set -uo pipefail
 # Ganze Datei geschützt: „pfad|erlaubte Alternative“.
 GESCHUETZT=(
   "CHANGELOG.md|Baustein changes/<titel>.md anlegen; den Changelog schreibt der Bot nach dem Merge."
-  "docs/decisions/README.md|neue Datei docs/decisions/neu-<titel>.md anlegen; Nummer und \
-Tabellenzeile vergibt der Bot nach dem Merge."
   "tokens/tokens.css|tokens/tokens.json ändern, dann npm run tokens."
   "uv.lock|nur über uv lock oder uv add erzeugen; die Version setzt der Bot nach dem Merge."
   "package-lock.json|nur über npm install erzeugen; die Version setzt der Bot nach dem Merge."
+)
+# Ganzer Ordner geschützt: „pfad-präfix/|erlaubte Alternative“.
+ORDNER=(
+  "docs/decisions/|Entscheidungen liegen im Repo NicPalapte/conocto-wissen (PROJ-0001): neue \
+Datei Entscheidungen/<PRÄFIX>/neu-<titel>.md dort per eigenem PR, Skill entscheidung-anlegen."
 )
 # Nur die Versionszeile geschützt.
 VERSIONSDATEIEN=(package.json pyproject.toml)
@@ -68,6 +71,12 @@ trifft() { [[ "$relativ" == "$1" || ("$relativ" == /* && "$relativ" == */"$1") ]
 
 for eintrag in "${GESCHUETZT[@]}"; do
   trifft "${eintrag%%|*}" && blocken "${eintrag#*|}"
+done
+
+for eintrag in "${ORDNER[@]}"; do
+  ordner=${eintrag%%|*}
+  [[ "$relativ" == "$ordner"* || ("$relativ" == /* && "$relativ" == */"$ordner"*) ]] &&
+    blocken "${eintrag#*|}"
 done
 
 repodatei="$wurzel/.claude/hooks/bot-dateien.repo"

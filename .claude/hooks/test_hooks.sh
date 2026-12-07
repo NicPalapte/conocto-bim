@@ -181,8 +181,12 @@ pruefe_bot 2 "Edit tokens/tokens.css" Edit \
   "{\"file_path\":\"$w/tokens/tokens.css\",\"old_string\":\"a\",\"new_string\":\"b\"}"
 pruefe_bot 2 "Edit CHANGELOG.md, relativer Pfad" Edit \
   "{\"file_path\":\"CHANGELOG.md\",\"old_string\":\"a\",\"new_string\":\"b\"}"
-pruefe_bot 0 "Write docs/decisions/neu-x.md" Write \
+pruefe_bot 2 "Write docs/decisions/neu-x.md (Vault)" Write \
   "{\"file_path\":\"$w/docs/decisions/neu-x.md\",\"content\":\"# NEU – x\"}"
+pruefe_bot 2 "Write docs/decisions/ in Unterordner" Write \
+  "{\"file_path\":\"$w/docs/decisions/0007-x/bild.png\",\"content\":\"x\"}"
+pruefe_bot 0 "Write docs/decisions-alt.md (anderer Name)" Write \
+  "{\"file_path\":\"$w/docs/decisions-alt.md\",\"content\":\"x\"}"
 pruefe_bot 0 "Write changes/x.md" Write "{\"file_path\":\"$w/changes/x.md\",\"content\":\"x\"}"
 pruefe_bot 2 "Write docs/../CHANGELOG.md" Write \
   "{\"file_path\":\"$w/docs/../CHANGELOG.md\",\"content\":\"x\"}"
