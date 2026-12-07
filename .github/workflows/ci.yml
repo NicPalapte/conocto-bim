@@ -12,8 +12,8 @@ jobs:
         with:
           # Ganze Historie: die Prüfung unten vergleicht den PR mit main.
           fetch-depth: 0
-      # Meldet, was nach dem Merge Konflikte erzeugt (Nummer, Tabellenzeile, Version von Hand).
-      # Siehe docs/decisions/0005-nummern-beim-merge.md.
+      # Meldet Version von Hand und Entscheidungen, die ins Repo conocto-wissen gehören.
+      # Siehe BIM-0005 im Repo conocto-wissen.
       - name: Entscheidungen, Version, Changelog
         if: github.event_name == 'pull_request'
         run: |
@@ -21,6 +21,11 @@ jobs:
           python3 .github/conocto/entscheidungen.py pruefen --praefix BIM \
             --versionsdatei package.json --lockdatei package-lock.json \
             --basis "origin/${{ github.base_ref }}"
+          # Entscheidungen liegen im Repo conocto-wissen (PROJ-0001); hier nur der Verweis.
+          if [ -n "$(find docs/decisions -type f ! -name README.md)" ]; then
+            echo "docs/decisions/: Entscheidung bitte im Repo conocto-wissen anlegen (PROJ-0001)."
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
