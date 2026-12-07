@@ -7,3 +7,4 @@ public/worker
 *.frag
 .DS_Store
 *.tsbuildinfo
+__pycache__/
